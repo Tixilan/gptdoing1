@@ -95,6 +95,6 @@ $env:CLOCK_GUI_TESTS = "1"
 
 The sanitized artwork and official license texts are checked in; the original local image is not required to build. Run the commands above for tests and the portable ZIP. Packaging uses local license copies, so it does not depend on license websites being reachable. Application runtime stays offline.
 
-普通 `main` 推送仅测试和构建；匹配应用版本的标签才发布不可覆盖的 Release。发布顺序为 `v1.1.0-beta.1` → 校验公开 beta 下载并运行打包程序 → `v1.1.0`。每个版本包含独立 ZIP 和 SHA-256。
+普通 `main` 推送仅测试和构建；匹配应用版本的标签才发布不可覆盖的 Release。当前验证顺序为 `v1.1.0-beta.2` → 校验公开 beta 下载并运行打包程序 → `v1.1.0`。beta.1 保留用于追溯浮点舍入问题，请使用正式版。每个版本包含独立 ZIP 和 SHA-256。
 
 Main pushes test/build only. Matching version tags produce non-overwritten releases. The beta archive is downloaded and tested before the stable tag is created. Update both package and Windows version resources for future versions. See [third-party notices](THIRD_PARTY_NOTICES.md); no open-source license is currently granted for the application itself.

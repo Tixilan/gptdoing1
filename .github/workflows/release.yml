@@ -59,7 +59,7 @@ jobs:
           $version = python -c "from desktop_clock import __version__; print(__version__)"
           $artifactVersion = $version
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
-            if ($env:GITHUB_REF_NAME -notin @("v$version", "v$version-beta.1")) { throw 'Tag and application version differ' }
+            if ($env:GITHUB_REF_NAME -notin @("v$version", "v$version-beta.2")) { throw 'Tag and application version differ' }
             $artifactVersion = $env:GITHUB_REF_NAME.Substring(1)
           }
           "CLOCK_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
@@ -107,7 +107,7 @@ jobs:
           if [[ "$RELEASE_TAG" == *-beta.* ]]; then options+=(--prerelease); fi
           gh release create "$RELEASE_TAG" release/* --verify-tag "${options[@]}" --title "Desktop Clock $RELEASE_TAG / 时序" --notes "Windows x64 offline time workbench with GPT companion artwork. 解压整个 ZIP 后运行 EXE，无需 Python。Alarms, timers, stopwatch, focus and world clocks / 闹钟、计时、专注与世界时钟。Unsigned / 未签名。包含 SHA-256、第三方许可和使用说明。"
   promote-beta:
-    if: github.ref_name == 'v1.1.0-beta.1'
+    if: github.ref_name == 'v1.1.0-beta.2'
     needs: publish
     runs-on: windows-2025
     permissions:
@@ -122,7 +122,7 @@ jobs:
         run: |
           $taskDir = Join-Path $env:RUNNER_TEMP 'public-beta'
           New-Item -ItemType Directory -Path $taskDir | Out-Null
-          gh release download v1.1.0-beta.1 --dir $taskDir
+          gh release download v1.1.0-beta.2 --dir $taskDir
           $zip = Get-ChildItem $taskDir -Filter '*.zip' | Select-Object -First 1
           $checksum = (Get-Content "$($zip.FullName).sha256" -Raw).Split(' ')[0].Trim()
           if ((Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLower() -ne $checksum) { throw 'Public beta checksum failed' }
@@ -133,7 +133,13 @@ jobs:
           if ($p.ExitCode -ne 0) { throw 'Public beta GUI failed' }
           $existing = gh api "repos/$env:GH_REPO/git/ref/tags/v1.1.0" --jq '.object.sha' 2>$null
           if ($LASTEXITCODE -eq 0) {
-            if ($existing -ne $env:GITHUB_SHA) { throw 'Stable tag already points elsewhere' }
+            if ($existing -ne $env:GITHUB_SHA) {
+              gh release view v1.1.0 2>$null
+              if ($LASTEXITCODE -eq 0) { throw 'Published stable version must not be changed' }
+              if ($existing -ne '76675a58bed8f0e11dc11b34fdc797c2dc7e8e41') { throw 'Unexpected stable tag target' }
+              gh api --method PATCH "repos/$env:GH_REPO/git/refs/tags/v1.1.0" -f "sha=$env:GITHUB_SHA" -F force=true
+              if ($LASTEXITCODE -ne 0) { throw 'Could not correct unpublished stable tag' }
+            }
           } else {
             gh api "repos/$env:GH_REPO/git/refs" -f ref=refs/tags/v1.1.0 -f "sha=$env:GITHUB_SHA"
             if ($LASTEXITCODE -ne 0) { throw 'Could not create stable tag' }

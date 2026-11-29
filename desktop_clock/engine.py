@@ -121,7 +121,7 @@ class Engine:
     def pause_timer(self, timer_id):
         timer = next(x for x in self.timers if x.id == timer_id)
         if timer.running:
-            timer.remaining = max(0, timer.deadline - self.elapsed())
+            timer.remaining = min(timer.duration, max(0, timer.deadline - self.elapsed()))
             timer.running = False
 
     def reset_timer(self, timer_id):
@@ -149,7 +149,7 @@ class Engine:
     def pause_focus(self):
         f = self.focus
         if f.running:
-            f.remaining = max(0, f.deadline - self.elapsed())
+            f.remaining = min(f.phase_seconds(), max(0, f.deadline - self.elapsed()))
             f.running = False
 
     def reset_focus(self):
@@ -205,7 +205,7 @@ class Engine:
                 del self.snoozes[alarm_id]
         for timer in self.timers:
             if timer.running:
-                timer.remaining = max(0, timer.deadline - elapsed)
+                timer.remaining = min(timer.duration, max(0, timer.deadline - elapsed))
                 if not timer.remaining:
                     timer.running = False
                     events.append({'kind': 'timer', 'id': timer.id, 'name': timer.name})
@@ -213,7 +213,7 @@ class Engine:
         if f.running:
             if (elapsed - self.previous_elapsed) - (active - self.previous_active) > 3:
                 f.interrupted = True
-            f.remaining = max(0, f.deadline - elapsed)
+            f.remaining = min(f.phase_seconds(), max(0, f.deadline - elapsed))
             if not f.remaining:
                 f.running = False
                 if f.interrupted:
@@ -235,12 +235,12 @@ class Engine:
         for timer in self.timers:
             value = asdict(timer)
             if timer.running:
-                value['remaining'] = max(0, timer.deadline - self.elapsed())
+                value['remaining'] = min(timer.duration, max(0, timer.deadline - self.elapsed()))
             value.update(running=False, deadline=0)
             timers.append(value)
         focus = asdict(self.focus)
         if self.focus.running:
-            focus['remaining'] = max(0, self.focus.deadline - self.elapsed())
+            focus['remaining'] = min(self.focus.phase_seconds(), max(0, self.focus.deadline - self.elapsed()))
         focus.update(running=False, deadline=0)
         return {'version': 2, 'alarms': [asdict(a) for a in self.alarms], 'timers': timers, 'focus': focus}
 

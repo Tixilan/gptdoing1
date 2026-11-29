@@ -57,6 +57,16 @@ class StoreTests(unittest.TestCase):
 
 
 class EngineTests(unittest.TestCase):
+    def test_timer_snapshot_clamps_floating_point_roundoff(self):
+        e = self.make_engine()
+        self.elapsed = 100.002
+        e.timers.append(Timer('roundoff', 'test', 60))
+        e.start_timer('roundoff')
+        state = e.snapshot()
+        self.assertLessEqual(state['timers'][0]['remaining'], 60)
+        restored = self.make_engine()
+        restored.restore(state)
+        self.assertEqual(len(restored.timers), 1)
     def test_one_time_alarm_missed_during_long_suspend_is_summarized(self):
         from datetime import timedelta
         engine = self.make_engine()
