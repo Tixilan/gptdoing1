@@ -40,7 +40,7 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual(value["window"], {"x": None, "y": None})
 
     def test_round_trip(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir='.') as directory:
             path = Path(directory) / "settings.json"
             expected = {
                 "version": 1,
@@ -54,7 +54,7 @@ class SettingsTests(unittest.TestCase):
             self.assertEqual(load_settings(path), expected)
 
     def test_broken_json_uses_defaults(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir='.') as directory:
             path = Path(directory) / "settings.json"
             path.write_text("{broken", encoding="utf-8")
             result = load_settings(path)
@@ -62,7 +62,7 @@ class SettingsTests(unittest.TestCase):
             self.assertIn(result["language"], {"zh-CN", "en"})
 
     def test_unknown_fields_are_not_saved(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir='.') as directory:
             path = Path(directory) / "settings.json"
             save_settings({"theme": "dark", "secret": "discard-me"}, path)
             self.assertNotIn("secret", json.loads(path.read_text(encoding="utf-8")))

@@ -10,12 +10,13 @@ def cli() -> int:
         action="store_true",
         help="briefly create and verify a real clock window, then exit",
     )
+    parser.add_argument('--tray', action='store_true', help='start hidden to the system tray')
+    parser.add_argument('--screenshot', metavar='PNG', help='capture a demo window with isolated temporary settings')
     args = parser.parse_args()
     if args.smoke_test:
         smoke_test()
         return 0
-    main()
-    return 0
+    return main(tray=args.tray, screenshot=args.screenshot)
 
 
 if __name__ == "__main__":
